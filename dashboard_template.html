@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Early Bay: workshop planner</title>
+<style>
+  :root { --ink:#17212b; --muted:#5b6875; --line:#d9e0e6; --bg:#f5f7f9; --accent:#0b5cad; --bad:#b3261e; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui,sans-serif; }
+  main { max-width:960px; margin:0 auto; padding:32px 20px 64px; }
+  h1 { margin:0 0 4px; font-size:28px; line-height:1.2; }
+  p { margin:0 0 16px; max-width:65ch; }
+  .muted { color:var(--muted); font-size:14px; }
+  .panel { background:#fff; border:1px solid var(--line); border-radius:8px; padding:20px; margin:20px 0; }
+  label { display:block; font-weight:600; }
+  input[type=range] { width:100%; margin:8px 0; accent-color:var(--accent); }
+  .check { display:flex; gap:8px; align-items:center; font-weight:400; margin-top:8px; }
+  #result { font-size:20px; margin:0; }
+  .scroll { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; background:#fff; font-variant-numeric:tabular-nums; }
+  th,td { padding:8px 12px; text-align:right; border-bottom:1px solid var(--line); white-space:nowrap; }
+  th { font-size:13px; color:var(--muted); }
+  th:first-child,td:first-child,th:last-child,td:last-child { text-align:left; }
+  .bar { display:inline-block; width:80px; height:8px; margin-right:8px; background:var(--line); border-radius:4px; overflow:hidden; }
+  .bar i { display:block; height:100%; background:var(--accent); }
+  .broke { color:var(--bad); font-weight:600; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Early Bay</h1>
+  <p>Picks the cars to bring in before the 80% rule would flag them.</p>
+  <p class="muted">Demo on 120 past cars of a fictional fleet. The score was built on these same cars, so expect weaker results on new ones.</p>
+  <section class="panel">
+    <label for="slots">Free workshop slots: <output id="n">20</output></label>
+    <input id="slots" type="range" min="1" max="60" value="20">
+    <label class="check"><input id="early" type="checkbox" checked> Only cars the 80% rule has not flagged yet</label>
+  </section>
+  <section class="panel"><p id="result" aria-live="polite"></p></section>
+  <div class="scroll"><table>
+    <thead><tr><th>Car</th><th>Risk</th><th>Wear</th><th>Days until 80%</th><th>km/day</th><th>Load</th><th>What happened</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table></div>
+</main>
+<script>
+const cars = __ROWS__;
+const $ = id => document.getElementById(id);
+function draw() {
+  const slots = +$("slots").value;
+  const pool = $("early").checked ? cars.filter(c => !c.due) : cars;
+  const picked = pool.slice(0, slots);
+  const hits = picked.filter(c => c.broke).length;
+  const all = pool.filter(c => c.broke).length;
+  $("n").textContent = slots;
+  $("result").textContent = `These ${picked.length} cars include ${hits} of the ${all} that later broke down. ` +
+    `Picking at random would find about ${(all * picked.length / pool.length).toFixed(1)}.`;
+  $("rows").innerHTML = picked.map(c => `<tr><td>${c.id}</td>
+    <td><span class="bar"><i style="width:${c.risk}%"></i></span>${c.risk.toFixed(1)}</td>
+    <td>${c.wear.toFixed(1)}%</td><td>${c.due ? "due now" : c.days}</td><td>${c.daily}</td>
+    <td>${c.load.toFixed(2)}</td><td class="${c.broke ? "broke" : ""}">${c.broke ? "Broke down" : "Kept going"}</td></tr>`).join("");
+}
+$("slots").oninput = $("early").onchange = draw;
+draw();
+</script>
+</body>
+</html>
